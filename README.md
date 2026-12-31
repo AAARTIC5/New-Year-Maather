@@ -11,7 +11,7 @@ Keep these files together in one folder.
 
 ## Preview it and add media
 
-Open `index.html` in a browser. Use **Add a photo** or **Choose audio** to preview files on your device. These pickers only preview the files locally; they do not upload them to the website.
+Open `index.html` in a browser. Use **Add a photo** or **Choose audio** to preview files on your device. These pickers only preview a newly selected file locally; they do not upload it to GitHub. The included repository photos and song load automatically for every visitor.
 
 For the online site, add the real media files to `assets/` with these names:
 

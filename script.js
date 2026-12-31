@@ -20,7 +20,12 @@ photoCards.forEach(({ input, frame, caption, sharedFile }) => {
   const picker = document.getElementById(input);
   const photoFrame = document.getElementById(frame);
   const image = photoFrame.querySelector('img');
-  image.addEventListener('load', () => photoFrame.classList.add('has-photo'));
+  image.addEventListener('load', () => {
+    photoFrame.classList.add('has-photo');
+    if (!image.dataset.previewUrl) {
+      document.getElementById(caption).textContent = sharedFile.split('/').pop();
+    }
+  });
   image.addEventListener('error', () => {
     image.removeAttribute('src');
     photoFrame.classList.remove('has-photo');
@@ -33,8 +38,8 @@ photoCards.forEach(({ input, frame, caption, sharedFile }) => {
     const previewUrl = URL.createObjectURL(file);
     image.dataset.previewUrl = previewUrl;
     image.src = previewUrl;
-    document.getElementById(caption).textContent = file.name;
-    toast('Memory photo added ♡');
+    document.getElementById(caption).textContent = file.name + ' · preview only';
+    toast('Preview added on this device. Upload the file to assets to keep it online.');
   });
 });
 
@@ -89,7 +94,7 @@ function updateCountdown() {
 updateCountdown();
 setInterval(updateCountdown, 1000);
 
-// Picked audio previews locally. The shared track loads from assets/our-song.mp3 when present.
+// Load the shared song from the repository so it works after refresh on every device.
 const audio = $('#audio');
 const playButton = $('#playBtn');
 const disc = $('#disc');
@@ -97,43 +102,49 @@ const trackTitle = $('#trackTitle');
 const trackInfo = $('#trackInfo');
 const sharedAudio = 'assets/our-song.mp3';
 audio.src = sharedAudio;
+audio.load();
+
+function syncAudioUI() {
+  const isPlaying = !audio.paused && !audio.ended;
+  playButton.textContent = isPlaying ? 'Ⅱ Pause' : '▶ Play';
+  disc.classList.toggle('playing', isPlaying);
+}
+
 audio.addEventListener('canplay', () => {
   playButton.disabled = false;
-  trackInfo.textContent = 'Your song is ready ♡';
+  trackInfo.textContent = 'Your song is ready — tap Play ♡';
 });
+audio.addEventListener('play', syncAudioUI);
+audio.addEventListener('pause', syncAudioUI);
+audio.addEventListener('ended', syncAudioUI);
 audio.addEventListener('error', () => {
-  if (!audio.src || audio.currentSrc.endsWith('/assets/our-song.mp3')) {
-    playButton.disabled = true;
-    trackInfo.textContent = 'Add assets/our-song.mp3 or choose a song on this device.';
-  }
+  playButton.disabled = true;
+  trackInfo.textContent = 'The song could not load. Check that assets/our-song.mp3 is in the repository.';
 });
+
 $('#audioFile').addEventListener('change', (event) => {
   const file = event.target.files[0];
   if (!file) return;
-  audio.src = URL.createObjectURL(file);
+  if (audio.dataset.previewUrl) URL.revokeObjectURL(audio.dataset.previewUrl);
+  audio.dataset.previewUrl = URL.createObjectURL(file);
+  audio.src = audio.dataset.previewUrl;
   audio.load();
   trackTitle.textContent = file.name.replace(/\.[^.]+$/, '');
   trackInfo.textContent = 'Loading your song…';
   playButton.disabled = true;
-  playButton.textContent = '▶ Play';
-  disc.classList.remove('playing');
+  syncAudioUI();
 });
+
 playButton.addEventListener('click', async () => {
   if (audio.paused) {
     try {
       await audio.play();
-      playButton.textContent = 'Ⅱ Pause';
-      disc.classList.add('playing');
-    } catch {
-      toast('This audio file could not play. Try another file.');
+    } catch (error) {
+      trackInfo.textContent = 'Playback was blocked or the audio format is unsupported. Tap Play again or choose another MP3.';
+      toast('Could not play the song. Please try again.');
     }
   } else {
     audio.pause();
-    playButton.textContent = '▶ Play';
-    disc.classList.remove('playing');
   }
-});
-audio.addEventListener('ended', () => {
-  playButton.textContent = '▶ Play';
-  disc.classList.remove('playing');
+  syncAudioUI();
 });
